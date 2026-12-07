@@ -1,0 +1,48 @@
+# config.example.toml -- every threshold of the face-identification loop in one place.
+#
+# The numbers below are STARTING POINTS taken from one personal library (about 150k faces,
+# ~140 people). They are NOT universal. Run calibrate.py on your own labelled faces and
+# replace them, then keep spot-checking: a threshold is only as good as the review sample
+# behind it. Copy this file to config.toml and edit the copy.
+
+[thresholds]
+# Cosine similarity on L2-normalised ArcFace embeddings (higher = more alike).
+auto_accept   = 0.68   # top-1 score at or above this AND the gap below -> auto_accept
+sample_review = 0.41   # top-1 at or above this -> sample_review (spot-check a sample)
+full_review   = 0.13   # top-1 at or above this -> full_review (everything is looked at)
+min_gap       = 0.10   # top-1 minus top-2 must reach this for auto_accept
+                       # below full_review -> no_match
+
+[scoring]
+k                   = 3     # score = mean of the top-k cosines against a person's anchors
+age_window_years    = 2     # use anchors whose age at capture is within +-N years of the photo
+nearest_age_fallback = true # no anchor in the window -> use the single nearest-age anchor
+max_age             = 100   # implied age above this eliminates the person (needs a birth year)
+
+[dedupe]
+near_duplicate   = 0.97   # review pages: collapse faces this similar to one already shown
+calibration_leak = 0.985  # calibrate.py: drop gallery faces this similar to the query
+
+[ceilings]
+# Ceilings can only DEMOTE a tier, never promote one. Demoted faces are capped at this tier.
+cap_tier            = "sample_review"
+protected_pair_gap  = 0.15  # exactly one of top-1/top-2 is protected -> need at least this gap
+# Both top-1 and top-2 protected (e.g. young siblings): never auto_accept (no setting needed).
+# Per-pair rules live in an optional CSV (score_faces.py --pair-gaps): person_a,person_b,min_gap
+# where min_gap may be the word "never". Add a rule only when you have >= 8 confirmed-right
+# examples and every wrong one sits strictly below the chosen gap.
+
+[same_photo]
+# Two faces in one photo are two people. If several faces in a photo are auto_accept for the
+# same person, only a clear winner keeps it; the rest are demoted to cap_tier.
+winner_gap = 0.10   # best score must beat the runner-up in that photo by this much
+
+[dates]
+# Unknown or placeholder dates must never drive birth-year elimination or age windows.
+unknown_policy       = "no_date"   # "no_date": tier no_date, no scoring
+                                   # "no_age_logic": score against all anchors, no age logic,
+                                   #                 tier capped at cap_tier
+placeholder_dates    = ["1970-01-01"]  # exact YYYY-MM-DD values that mean "unknown"
+placeholder_month_day = ["01-01"]      # any year with this MM-DD (Jan 1 import defaults)
+bulk_day_min_faces   = 3000            # a single day holding at least this many faces is a bulk import
+min_year             = 1900            # earlier years are treated as unknown

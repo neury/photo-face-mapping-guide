@@ -1,0 +1,6 @@
+person_id,display_name,birth_year,protected
+person_a,Person A,1975,0
+person_b,Person B,1978,0
+person_c,Person C,2015,1
+person_d,Person D,2017,1
+person_e,Person E,,0
